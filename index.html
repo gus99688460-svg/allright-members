@@ -503,6 +503,7 @@ function vList(){
   ${S.solo?'':`<div class="sec" style="margin-top:28px">회원 명단 (${S.members.length}명)</div><div class="meta">${S.members.map(x=>esc(x.name)+(x.sample?'(샘플)':'')).join(' · ')||'없음'}</div>
   <textarea id="bulk" rows="4" style="margin-top:8px" placeholder="한 줄에 한 명씩, 쉼표로 이어 써도 됨"></textarea><button class="btn pri" style="margin-top:8px" data-act="bulk">명단 추가</button><div class="meta" style="margin-top:4px">이미 있는 이름은 건너뜀</div>`}
   ${S.members.length?`<div class="sec" style="margin-top:28px">회원 링크</div>${S.members.map(x=>`<div class="pr"><div class="pn"><b>${esc(x.name)}</b></div><button class="btn" data-act="copy" data-t="${esc(linkOf(x.id))}">링크 복사</button></div>`).join('')}`:''}
+  <div class="rec" style="margin-top:28px"><h3>쌤 전용 주소</h3><div class="meta">이 주소로 열면 토큰·비밀번호 안 넣고 바로 기록 화면이 열림. 사파리 개인정보 보호 모드여도 됨. 홈 화면에 추가하거나 북마크해두고 쓰면 됨. 회원한테는 절대 보내지 말 것</div><button class="btn pri" style="margin-top:10px;width:100%" data-act="tcopy">${ui.tcopied?'복사됨':'쌤 전용 주소 복사'}</button></div>
   <div style="margin-top:28px"><button class="btn warn" data-act="logout">${confirmKey==='lo'?'한 번 더 누르면 이 폰 연결 해제':'이 폰 연결 해제'}</button></div>`;
 }
 const GH={o:location.hostname.split('.')[0],r:location.pathname.split('/').filter(Boolean)[0]||'',tok:'',sha:{}};
@@ -544,19 +545,23 @@ function renderSetup(err){
   <form id="fsetup" style="margin-top:10px"><label class="meta">깃허브 토큰<input id="stok" type="password" autocomplete="off" value="${esc(c.tok||'')}"></label><label class="meta" style="display:block;margin-top:8px">기록 비밀번호 (처음이면 지금 새로 정하는 거)<input id="spass" type="password" autocomplete="off"></label><button class="btn pri" style="margin-top:10px;width:100%">시작</button></form></div>
   <div class="meta">저장 위치: ${esc(GH.o)}/${esc(GH.r)}</div>`;
 }
+let TC=null;
+const tEnc=c=>{const b=new TextEncoder().encode(JSON.stringify({t:c.tok,p:c.pass}));let x='';b.forEach(v=>x+=String.fromCharCode(v));return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const tDec=h=>{try{const x=atob(h.replace(/-/g,'+').replace(/_/g,'/'));const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(x,c=>c.charCodeAt(0))));return o.t&&o.p?{tok:o.t,pass:o.p}:null}catch(e){return null}};
+const tLink=()=>{const c=TC||ls.get('gh');return c&&c.tok&&c.pass?location.origin+location.pathname+'#t='+tEnc(c):''};
 async function bootTrainer(){
-  const c=ls.get('gh');if(!c||!c.tok||!c.pass){renderSetup();return}
+  const c=TC||ls.get('gh');if(!c||!c.tok||!c.pass){renderSetup();return}
   GH.tok=c.tok;$('#app').innerHTML='<div class="empty">불러오는 중…</div>';
   try{
     const t=await ghGet('data/index.json');
     if(!t){SALT=crypto.getRandomValues(new Uint8Array(16));MK=await passKey(c.pass,SALT);S.members=[];S.sessions=[];S.inbody=[];S.splits={};await ghPut('data/lib.json',JSON.stringify(S.lib),'lib');await saveIndex()}
-    else{const o=JSON.parse(t);SALT=b64u.dec(o.salt);MK=await passKey(c.pass,SALT);let idx;try{idx=await dec(MK,o)}catch(e){ls.set('gh',{tok:c.tok});throw new Error('비밀번호가 맞지 않음')}
+    else{const o=JSON.parse(t);SALT=b64u.dec(o.salt);MK=await passKey(c.pass,SALT);let idx;try{idx=await dec(MK,o)}catch(e){TC=null;ls.set('gh',{tok:c.tok});throw new Error('비밀번호가 맞지 않음')}
       S.members=idx.members.map(x=>({id:x.id,name:x.name}));idx.members.forEach(x=>KEYS[x.id]=x.key);
       const lt=await ghGet('data/lib.json');if(lt)S.lib=JSON.parse(lt);
       S.sessions=[];S.inbody=[];S.splits={};
       for(let i=0;i<S.members.length;i+=8){$('#app').innerHTML=`<div class="empty">회원 기록 불러오는 중 ${Math.min(i+8,S.members.length)}/${S.members.length}</div>`;await Promise.all(S.members.slice(i,i+8).map(async m=>{const x=await ghGet('data/m-'+m.id+'.json');if(!x)return;const d=await dec(await aesKey(b64u.dec(KEYS[m.id])),JSON.parse(x));S.sessions.push(...(d.sessions||[]));S.inbody.push(...(d.inbody||[]));if(d.split)S.splits[m.id]=d.split}))}
     }
-    mig(S);LOADED=true;if(!S.members.some(m=>m.id===ui.mid))ui.mid=S.members[0]?.id||null;D=ls.get('draft');if(!D||D.mid!==ui.mid)D=newDraft();D.items.forEach(migI);D.parts=D.parts||[];D.pt=!!D.pt;D.next=D.next||{parts:[],memo:''};msg='';render();
+    mig(S);LOADED=true;TC={tok:c.tok,pass:c.pass};try{history.replaceState(null,'',tLink())}catch(e){}if(!S.members.some(m=>m.id===ui.mid))ui.mid=S.members[0]?.id||null;D=ls.get('draft');if(!D||D.mid!==ui.mid)D=newDraft();D.items.forEach(migI);D.parts=D.parts||[];D.pt=!!D.pt;D.next=D.next||{parts:[],memo:''};msg='';render();
   }catch(e){renderSetup(e.message)}
 }
 async function bootMember(id,k){
@@ -590,7 +595,8 @@ function onClick(e){
   else if(a==='exm'){ui.exm=b.dataset.k}
   else if(a==='exr'){ui.exr=b.dataset.k}
   else if(a==='copy'){const t=b.dataset.t;try{navigator.clipboard.writeText(t).then(()=>{b.textContent='복사됨'},()=>{b.textContent='길게 눌러 복사'})}catch(er){b.textContent='길게 눌러 복사'}return}
-  else if(a==='logout'){if(confirmKey!=='lo'){confirmKey='lo';render();return}try{localStorage.removeItem('ptlog_gh')}catch(er){}location.reload();return}
+  else if(a==='tcopy'){const l=tLink();if(l){try{navigator.clipboard.writeText(l);ui.tcopied=true}catch(er){prompt('복사해서 써',l)}}}
+  else if(a==='logout'){if(confirmKey!=='lo'){confirmKey='lo';render();return}try{localStorage.removeItem('ptlog_gh')}catch(er){}TC=null;location.replace(location.pathname);return}
   else if(a==='dayt'){const d=S.splits[ui.mid].days[+b.dataset.k],t=b.dataset.p;d.p=d.p.includes(t)?d.p.filter(x=>x!==t):TOKS.filter(x=>x===t||d.p.includes(x));S.splits[ui.mid].k='custom';S.splits[ui.mid].name='직접 설정';ui.spDirty=true}
   else if(a==='dayx'){S.splits[ui.mid].days.splice(+b.dataset.k,1);S.splits[ui.mid].k='custom';S.splits[ui.mid].name='직접 설정';ui.spDirty=true}
   else if(a==='dayadd'){S.splits[ui.mid].days.push({n:(S.splits[ui.mid].days.length+1)+'일차',p:[]});S.splits[ui.mid].k='custom';S.splits[ui.mid].name='직접 설정';ui.spDirty=true}
@@ -635,7 +641,7 @@ A.addEventListener('input',e=>{
 });
 A.addEventListener('change',e=>{const t=e.target;if(t.id==='spk'){const k=t.value;S.splits[ui.mid]=k===''?null:k==='custom'?{k,name:'직접 설정',days:(S.splits[ui.mid]&&S.splits[ui.mid].days)||[{n:'1일차',p:[]}]}:{k,name:SPLITS[k][0],days:SPLITS[k][1].map(([n,p])=>({n,p:[...p]}))};ui.spDirty=true;render();return}if(t.dataset.f==='dayn'){S.splits[ui.mid].days[+t.dataset.k].n=t.value;S.splits[ui.mid].k='custom';ui.spDirty=true;return}if(t.dataset.f==='lp'||t.dataset.f==='le'){S.lib[+t.dataset.k][t.dataset.f==='lp'?'p':'e']=t.value;ui.libDirty=true;render();return}if(t.id==='acat'){ui.acat=t.value;$('#exl').innerHTML=exOpts(mem(),t.value);$('#qa').innerHTML=qaChips(t.value);return}if(t.dataset.f==='cat'){D.items[+t.dataset.i].c=t.value;saveDraft();render()}if(t.id==='ddate')render()});
 A.addEventListener('submit',e=>{e.preventDefault();
-  if(e.target.id==='fsetup'){const tok=$('#stok').value.trim(),pass=$('#spass').value;if(!tok||!pass)return;ls.set('gh',{tok,pass});bootTrainer();return}
+  if(e.target.id==='fsetup'){const tok=$('#stok').value.trim(),pass=$('#spass').value;if(!tok||!pass)return;ls.set('gh',{tok,pass});TC={tok,pass};bootTrainer();return}
   if(e.target.id==='fl'){const n=$('#ln').value.trim();if(!n)return;if(S.lib.some(x=>key(x.n)===key(n))){msg='이미 리스트에 있음';render();return}S.lib.push({n,c:null,s:3,p:$('#lp').value,e:$('#le').value});ui.libDirty=true;ui.lq='';ui.pf='all';render();return}
   if(e.target.id==='fib'){const r={id:uid(),mid:ui.mid,date:$('#ib-date').value||today(),memo:$('#ib-memo').value.trim()};let any=false;for(const[k]of IBF){const v=$('#ib-'+k).value;r[k]=v===''?null:+v;if(v!=='')any=true}if(!any){msg='숫자를 하나 이상 넣어줘';render();return}S.inbody.push(r);ui.tab='ib';commit('인바디 저장함. 다음 측정 '+addMonth(r.date));return}
   if(e.target.id==='fm'){const n=$('#mname').value.trim();if(!n)return;const id=uid();S.members.push({id,name:n});(ui.newIds=ui.newIds||[]).push(id);ui.mid=id;ui.addM=false;D=newDraft();saveDraft();ui.tab='log';commit(n+' 회원 추가함');return}
@@ -643,6 +649,8 @@ A.addEventListener('submit',e=>{e.preventDefault();
 });
 const CM=location.hash.match(/^#c=([A-Za-z0-9_]+)$/);
 if(CM){const c=ls.get('gh')||{};c.tok=CM[1];ls.set('gh',c);history.replaceState(null,'',location.pathname)}
+const TM=location.hash.match(/^#t=([A-Za-z0-9_-]+)$/);
+if(TM){const c=tDec(TM[1]);if(c){TC=c;ls.set('gh',c)}}
 const HM=location.hash.match(/^#([a-z0-9]+)\.([A-Za-z0-9_-]{40,})$/);
 if(HM)bootMember(HM[1],HM[2]);else bootTrainer();
 }
