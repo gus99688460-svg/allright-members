@@ -560,6 +560,26 @@ function ciCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const out=[
   for(const m of S.members)for(const x of (CI.rows[m.id]||[]).slice().sort((a,b)=>a.d<b.d?-1:1))out.push([m.name,x.d,x.w??'',x.ex||'',x.m||'',new Date(x.t).toLocaleString('ko-KR')].map(q).join(','));
   const sum=['','회원별 요약'].concat([['회원','마지막 체크인','이번 주','최근 30일','첫 체중','최근 체중','변화'].map(q).join(',')]).concat(S.members.map(ciSum).map(x=>[x.m.name,x.last?x.last.d:'',x.w,x.d30,x.w0?x.w0.w:'',x.w1?x.w1.w:'',x.w0&&x.w1?Math.round((x.w1.w-x.w0.w)*10)/10:''].map(q).join(',')));
   const blob=new Blob(['\ufeff'+out.concat(sum).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='올라잇짐 회원 체크인 '+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+let BI=null;
+const biApi='https://api.github.com/repos/gus99688460-svg/allright-checkins/contents/import/band.json';
+async function biLoad(){BI={busy:true};render();try{const r=await fetch(biApi+'?t='+Date.now(),{headers:ciHdr,cache:'no-store'});if(r.status===404){BI={err:'가져올 밴드 기록이 없음'};render();return}if(!r.ok)throw new Error(r.status);const j=await r.json();BI={sha:j.sha,data:JSON.parse(b64utf8(j.content))};biPlan()}catch(e){BI={err:'불러오기 실패: '+e.message}}render()}
+function biPlan(){const plan=[],miss=[];for(const b of BI.data.bands){const nm=b.band.replace(/님$/,'').trim();const m=S.members.find(x=>x.name.trim()===nm);if(!m){miss.push(b.band+' ('+b.sessions.length+'개)');continue}
+  let ns=0,ni=0;for(const se of b.sessions){const ex=S.sessions.find(x=>x.mid===m.id&&x.date===se.d);if(!ex){ns++;ni+=se.items.length}else{const have=new Set(ex.items.map(i=>key(i.n)));ni+=se.items.filter(i=>!have.has(key(i.n))).length}}
+  plan.push({m,b,ns,ni})}BI.plan=plan;BI.miss=miss}
+async function biApply(){if(!BI||!BI.plan)return;BI.busy=true;render();const libC=n=>{const L=S.lib.find(x=>key(x.n)===key(n));return L&&L.c?L.c:'m2'};let k=0;
+  try{for(const {m,b} of BI.plan){let ch=false;for(const se of b.sessions){const mk=i=>({n:i.n,c:libC(i.n),done:true,memo:i.m||'',sets:[]});let ex=S.sessions.find(x=>x.mid===m.id&&x.date===se.d);
+      if(!ex){const items=se.items.map(mk);S.sessions.push({id:uid(),mid:m.id,date:se.d,memo:'밴드 기록에서 가져옴',parts:[...new Set(items.map(i=>partOfName(i.n)).filter(p=>PARTS.includes(p)))],next:{parts:[],memo:''},items});ch=true}
+      else{const have=new Set(ex.items.map(i=>key(i.n)));for(const i of se.items){if(!have.has(key(i.n))){ex.items.push(mk(i));ch=true}else{const it=ex.items.find(x=>key(x.n)===key(i.n));if(it&&!it.memo&&i.m){it.memo=i.m;ch=true}}}}}
+    if(ch){k++;BI.note=`저장 중 ${k}/${BI.plan.length} · ${m.name}`;render();await saveMember(m.id)}}
+    try{await fetch(biApi,{method:'DELETE',headers:ciHdr,body:JSON.stringify({message:'imported',sha:BI.sha})})}catch(e){}
+    BI={done:`밴드 기록 가져오기 끝 · 회원 ${k}명 저장함`}}catch(e){BI.busy=false;BI.err='저장 실패: '+e.message+' (다시 누르면 이어서 됨)'}render()}
+function biCard(){const b=BI;let h=`<div class="rec" style="margin-top:28px"><h3>밴드 기록 가져오기</h3><div class="meta">네이버 밴드에 올린 운동 피드백을 수업 기록으로 넣음. 같은 날 기록이 있으면 빠진 운동만 추가됨</div>`;
+  if(!b)h+=`<button class="btn pri" style="margin-top:10px;width:100%" data-act="biload">불러오기</button>`;
+  else if(b.busy)h+=`<div class="empty">${esc(b.note||'불러오는 중…')}</div>`;
+  else if(b.done)h+=`<div class="note" style="margin-top:8px">${esc(b.done)}</div>`;
+  else if(b.err)h+=`<div class="note" style="margin-top:8px;color:var(--m1)">${esc(b.err)}</div><button class="btn" style="margin-top:8px" data-act="biload">다시 불러오기</button>`;
+  else if(b.plan){const tn=b.plan.reduce((a,x)=>a+x.ns,0),ti=b.plan.reduce((a,x)=>a+x.ni,0);h+=`<div class="meta" style="margin-top:8px"><b>회원 ${b.plan.length}명 · 새 수업 ${tn}개 · 운동 ${ti}개</b></div><table class="mt" style="margin-top:6px">${b.plan.map(x=>`<tr><td>${esc(x.m.name)}</td><td class="num">새 수업 ${x.ns}</td><td class="num">운동 ${x.ni}</td></tr>`).join('')}</table>${b.miss.length?`<div class="note" style="margin-top:8px">회원 목록에 없어서 건너뛰는 밴드: ${esc(b.miss.join(', '))}</div>`:''}<button class="btn pri" style="margin-top:10px;width:100%" data-act="biapply">가져오기 실행</button>`}
+  return h+'</div>'}
 function keepCi(){const w=$('#ci-w')?.value,x=$('#ci-m')?.value;render();if($('#ci-w'))$('#ci-w').value=w||'';if($('#ci-m'))$('#ci-m').value=x||''}
 function vMember(m,preview){
   if(!m)return '<div class="empty">아직 기록이 없음</div>';
@@ -600,7 +620,7 @@ function vList(){
   ${S.solo?'':`<div class="sec" style="margin-top:28px">회원 명단 (${S.members.length}명)</div><div class="meta">${S.members.map(x=>esc(x.name)+(x.sample?'(샘플)':'')).join(' · ')||'없음'}</div>
   <textarea id="bulk" rows="4" style="margin-top:8px" placeholder="한 줄에 한 명씩, 쉼표로 이어 써도 됨"></textarea><button class="btn pri" style="margin-top:8px" data-act="bulk">명단 추가</button><div class="meta" style="margin-top:4px">이미 있는 이름은 건너뜀</div>`}
   ${S.members.length?`<div class="sec" style="margin-top:28px">회원 링크</div>${S.members.map(x=>`<div class="pr"><div class="pn"><b>${esc(x.name)}</b></div><button class="btn" data-act="copy" data-t="${esc(linkOf(x.id))}">링크 복사</button></div>`).join('')}`:''}
-  <div class="rec" style="margin-top:28px"><h3>쌤 전용 주소</h3><div class="meta">이 주소로 열면 토큰·비밀번호 안 넣고 바로 기록 화면이 열림. 사파리 개인정보 보호 모드여도 됨. 홈 화면에 추가하거나 북마크해두고 쓰면 됨. 회원한테는 절대 보내지 말 것</div><button class="btn pri" style="margin-top:10px;width:100%" data-act="tcopy">${ui.tcopied?'복사됨':'쌤 전용 주소 복사'}</button></div>
+  ${biCard()}<div class="rec" style="margin-top:28px"><h3>쌤 전용 주소</h3><div class="meta">이 주소로 열면 토큰·비밀번호 안 넣고 바로 기록 화면이 열림. 사파리 개인정보 보호 모드여도 됨. 홈 화면에 추가하거나 북마크해두고 쓰면 됨. 회원한테는 절대 보내지 말 것</div><button class="btn pri" style="margin-top:10px;width:100%" data-act="tcopy">${ui.tcopied?'복사됨':'쌤 전용 주소 복사'}</button></div>
   <div style="margin-top:28px"><button class="btn warn" data-act="logout">${confirmKey==='lo'?'한 번 더 누르면 이 폰 연결 해제':'이 폰 연결 해제'}</button></div>`;
 }
 const GH={o:location.hostname.split('.')[0],r:location.pathname.split('/').filter(Boolean)[0]||'',tok:'',sha:{}};
@@ -700,6 +720,8 @@ function onClick(e){
   else if(a==='ciex'){const n=b.dataset.n,l=ui.ciEx||[];ui.ciEx=l.some(x=>key(x)===key(n))?l.filter(x=>key(x)!==key(n)):[...l,n];ui.ciD=$('#ci-d')?.value;keepCi();return}
   else if(a==='cixadd'){const n=($('#ci-x')?.value||'').trim();if(!n)return;ui.ciAdd=[...(ui.ciAdd||[]),n];ui.ciEx=[...(ui.ciEx||[]),n];ui.ciD=$('#ci-d')?.value;keepCi();return}
   else if(a==='cidel'){const t=b.dataset.t,m=mem()||S.members[0];if(ui.ciDel!==t){ui.ciDel=t;render();return}ui.ciDel=null;CI.busy=true;render();ciCall(m,{del:+t}).then(x=>{CI.rows[m.id]=x;CI.note='삭제함';CI.err=''}).catch(er=>{CI.err='삭제 실패: '+er.message}).finally(()=>{CI.busy=false;render()});return}
+  else if(a==='biload'){biLoad();return}
+  else if(a==='biapply'){biApply();return}
   else if(a==='cirefresh'){CIALL=null;ciLoadAll(true);return}
   else if(a==='cicsv'){ciCsv();return}
   else if(a==='cimem'){ui.mid=b.dataset.id;ui.tab='stats';msg='';D=ls.get('draft');if(!D||D.mid!==ui.mid)D=newDraft();window.scrollTo(0,0)}
