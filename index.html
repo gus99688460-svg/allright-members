@@ -401,8 +401,12 @@ const UP=['가슴','어깨','등','팔'],LO=['앞다리','뒷다리'];
 const sideOf=x=>UP.includes(x.p)?'u':LO.includes(x.p)?'l':'c';
 const RR={m1:0,m2:1,wu:2};
 const prio=(a,b)=>((RR[a.c]??3)-(RR[b.c]??3))||((b.s||0)-(a.s||0));
+const libE=n=>S.lib.find(x=>key(x.n)===key(n));
+function doneList(mid){const mp=new Map();for(const s of sess(mid))for(const it of s.items){if(!it.done)continue;const k=key(it.n);const e=mp.get(k)||{n:it.n,cnt:0};e.cnt++;mp.set(k,e)}return [...mp.values()].sort((a,b)=>b.cnt-a.cnt)}
+const autoMust=mid=>doneList(mid).filter(x=>((libE(x.n)||{}).s||0)>=5).map(x=>x.n);
+const mustOf=mid=>{const l=S.must[mid];return l&&l.length?l:autoMust(mid)};
 function mustPlan(m){
-  const names=S.must[m.id]||[];if(!names.length)return null;
+  const names=mustOf(m.id);if(!names.length)return null;
   const items=names.map(n=>{const L=S.lib.find(x=>key(x.n)===key(n));return {n,p:L?L.p:partOfName(n),c:L?L.c:null,s:L?L.s||0:0}});
   const N=items.length,D=N<=6?1:Math.ceil(N/5),days=Array.from({length:D},()=>[]);
   for(const sd of['l','u','c'])for(const x of items.filter(x=>sideOf(x)===sd).sort(prio)){let bi=0;days.forEach((d,i)=>{if(d.length<days[bi].length)bi=i});days[bi].push(x)}
@@ -424,14 +428,17 @@ function mustHtml(m){
   ${d.ex.map(x=>`<div class="rti" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)"><span class="plate" style="background:${PC[x.p]||PC['기타']}"></span><b>${esc(x.n)}</b><span class="num" style="margin-left:auto;font-weight:700">${x.sets}세트</span><span class="meta" style="flex-basis:100%">${esc(x.p)}${lastTop(m,x.n)?' · 지난 탑세트 '+lastTop(m,x.n):''}</span></div>`).join('')}</details>`).join('');
 }
 function mustEditor(){
-  const sel=new Set((S.must[ui.mid]||[]).map(key));const others=S.members.filter(x=>x.id!==ui.mid&&(S.must[x.id]||[]).length);
-  const groups=[...PARTS,'기타'].map(p=>[p,S.lib.filter(x=>(x.p||'기타')===p).sort((a,b)=>(sel.has(key(b.n))-sel.has(key(a.n)))||((b.s||0)-(a.s||0)))]).filter(g=>g[1].length);
+  const cur=mustOf(ui.mid),isAuto=!(S.must[ui.mid]||[]).length;const sel=new Set(cur.map(key));const others=S.members.filter(x=>x.id!==ui.mid&&(S.must[x.id]||[]).length);
+  const dl=doneList(ui.mid);for(const n of cur)if(!dl.some(x=>key(x.n)===key(n)))dl.push({n,cnt:0});
+  const all=dl.map(x=>{const L=libE(x.n);return {n:x.n,p:L&&L.p?L.p:partOfName(x.n),s:L?L.s||0:0,cnt:x.cnt}});
+  const groups=[...PARTS,'기타'].map(p=>[p,all.filter(x=>((PARTS.includes(x.p)?x.p:'기타'))===p).sort((a,b)=>(sel.has(key(b.n))-sel.has(key(a.n)))||((b.s||0)-(a.s||0))||(b.cnt-a.cnt))]).filter(g=>g[1].length);
   const P=mustPlan({id:ui.mid});
   return `<div class="rec"><h3>필수 운동 체크 (초보 추천 루틴용)</h3><div class="meta">꼭 해야 되는 운동만 체크하면 상하체 비율 맞춰서 한 종목 3~4세트, 하루 15~20세트로 루틴을 짜줌. 6개 넘으면 날짜를 나눠서 번갈아 하게 짜주고, 중요한 운동은 이틀 다 들어갈 수 있음</div>
-  <div class="meta" style="margin-top:8px"><b>${sel.size}개 체크</b>${P?` · ${P.map(d=>d.t+'세트').join(' / ')}`:''}</div>
+  <div class="note" style="margin-top:8px">${!dl.length?'이 회원은 아직 수행한 운동 기록이 없음. 수업 기록이 쌓이면 여기에 나옴':isAuto?'리스트에서 ★5로 해둔 운동 중 이 회원이 해본 것만 자동으로 체크해둠. 바꾸고 저장하면 그대로 고정됨':'이 회원이 해본 운동만 나옴. 저장해둔 필수 운동 기준'}</div>
+  <div class="meta" style="margin-top:8px"><b>${sel.size}개 체크</b>${isAuto&&sel.size?' (★5 자동)':''}${P?` · ${P.map(d=>d.t+'세트').join(' / ')}`:''}</div>
   ${others.length?`<select id="mustcopy" style="margin-top:8px"><option value="">다른 회원 필수 운동 가져오기</option>${others.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${S.must[x.id].length}개)</option>`).join('')}</select>`:''}
-  ${groups.map(([p,l])=>{const n=l.filter(x=>sel.has(key(x.n))).length;return `<details style="margin-top:8px"${n?' open':''}><summary class="meta" style="cursor:pointer;min-height:36px;padding-top:6px"><span class="plate" style="background:${PC[p]||PC['기타']}"></span> <b>${esc(p)}</b> ${n?`· ${n}개 체크`:''}</summary><div class="pchips">${l.map(x=>`<button class="pchip${sel.has(key(x.n))?' on':''}" data-act="must" data-n="${esc(x.n)}">${x.s?`<span class="st" style="font-size:12px">★${x.s}</span> `:''}${esc(x.n)}</button>`).join('')}</div></details>`}).join('')}
-  <div class="row" style="margin-top:10px">${sel.size?`<button class="btn warn" data-act="mustclr">${confirmKey==='mc'?'한 번 더 누르면 전부 해제':'전부 해제'}</button>`:''}<button class="btn pri" data-act="mustsave" style="flex:1">필수 운동 저장</button></div></div>`;
+  ${groups.map(([p,l])=>{const n=l.filter(x=>sel.has(key(x.n))).length;return `<details style="margin-top:8px"${n?' open':''}><summary class="meta" style="cursor:pointer;min-height:36px;padding-top:6px"><span class="plate" style="background:${PC[p]||PC['기타']}"></span> <b>${esc(p)}</b> ${n?`· ${n}개 체크`:''}</summary><div class="pchips">${l.map(x=>`<button class="pchip${sel.has(key(x.n))?' on':''}" data-act="must" data-n="${esc(x.n)}">${x.s?`<span class="st" style="font-size:12px">★${x.s}</span> `:''}${esc(x.n)}${x.cnt>1?` <span class="meta">${x.cnt}회</span>`:''}</button>`).join('')}</div></details>`}).join('')}
+  <div class="row" style="margin-top:10px">${!isAuto?`<button class="btn warn" data-act="mustclr">${confirmKey==='mc'?'한 번 더 누르면 ★5 자동으로 되돌림':'★5 자동으로 되돌리기'}</button>`:''}<button class="btn pri" data-act="mustsave" style="flex:1">필수 운동 저장</button></div></div>`;
 }
 function routineHtml(m){
   const sp=S.splits[ui.mid];if(!sp||!sp.days||!sp.days.length)return '';
@@ -727,7 +734,7 @@ function onClick(e){
   else if(a==='cirefresh'){CIALL=null;ciLoadAll(true);return}
   else if(a==='cicsv'){ciCsv();return}
   else if(a==='cimem'){ui.mid=b.dataset.id;ui.tab='stats';msg='';D=ls.get('draft');if(!D||D.mid!==ui.mid)D=newDraft();window.scrollTo(0,0)}
-  else if(a==='must'){const n=b.dataset.n,l=S.must[ui.mid]||[];S.must[ui.mid]=l.some(x=>key(x)===key(n))?l.filter(x=>key(x)!==key(n)):[...l,n];ui.mustDirty=true}
+  else if(a==='must'){const n=b.dataset.n,l=mustOf(ui.mid);S.must[ui.mid]=l.some(x=>key(x)===key(n))?l.filter(x=>key(x)!==key(n)):[...l,n];ui.mustDirty=true}
   else if(a==='mustclr'){if(confirmKey!=='mc'){confirmKey='mc';render();return}S.must[ui.mid]=[];ui.mustDirty=true}
   else if(a==='mustsave'){ui.mustDirty=false;commit('필수 운동 저장함');return}
   else if(a==='splitsave'){ui.spDirty=false;commit('분할 저장함');return}
