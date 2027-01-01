@@ -562,7 +562,7 @@ function ciCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const out=[
   const blob=new Blob(['\ufeff'+out.concat(sum).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='올라잇짐 회원 체크인 '+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 let BI=null;
 const biApi='https://api.github.com/repos/gus99688460-svg/allright-checkins/contents/import/band.json';
-async function biLoad(){BI={busy:true};render();try{const r=await fetch(biApi+'?t='+Date.now(),{headers:ciHdr,cache:'no-store'});if(r.status===404){BI={err:'가져올 밴드 기록이 없음'};render();return}if(!r.ok)throw new Error(r.status);const j=await r.json();BI={sha:j.sha,data:JSON.parse(b64utf8(j.content))};biPlan()}catch(e){BI={err:'불러오기 실패: '+e.message}}render()}
+async function biLoad(){BI={busy:true};render();try{const loc=ls.get('bandimport');if(loc&&loc.length){BI={local:true,data:{bands:loc.map(([band,ss])=>({band,sessions:ss.map(([d,items])=>({d,items:items.map(n=>({n,m:''}))}))}))}};biPlan();render();return}const r=await fetch(biApi+'?t='+Date.now(),{headers:ciHdr,cache:'no-store'});if(r.status===404){BI={err:'가져올 밴드 기록이 없음'};render();return}if(!r.ok)throw new Error(r.status);const j=await r.json();BI={sha:j.sha,data:JSON.parse(b64utf8(j.content))};biPlan()}catch(e){BI={err:'불러오기 실패: '+e.message}}render()}
 function biPlan(){const plan=[],miss=[];for(const b of BI.data.bands){const nm=b.band.replace(/님$/,'').trim();const m=S.members.find(x=>x.name.trim()===nm);if(!m){miss.push(b.band+' ('+b.sessions.length+'개)');continue}
   let ns=0,ni=0;for(const se of b.sessions){const ex=S.sessions.find(x=>x.mid===m.id&&x.date===se.d);if(!ex){ns++;ni+=se.items.length}else{const have=new Set(ex.items.map(i=>key(i.n)));ni+=se.items.filter(i=>!have.has(key(i.n))).length}}
   plan.push({m,b,ns,ni})}BI.plan=plan;BI.miss=miss}
@@ -571,9 +571,9 @@ async function biApply(){if(!BI||!BI.plan)return;BI.busy=true;render();const lib
       if(!ex){const items=se.items.map(mk);S.sessions.push({id:uid(),mid:m.id,date:se.d,memo:'밴드 기록에서 가져옴',parts:[...new Set(items.map(i=>partOfName(i.n)).filter(p=>PARTS.includes(p)))],next:{parts:[],memo:''},items});ch=true}
       else{const have=new Set(ex.items.map(i=>key(i.n)));for(const i of se.items){if(!have.has(key(i.n))){ex.items.push(mk(i));ch=true}else{const it=ex.items.find(x=>key(x.n)===key(i.n));if(it&&!it.memo&&i.m){it.memo=i.m;ch=true}}}}}
     if(ch){k++;BI.note=`저장 중 ${k}/${BI.plan.length} · ${m.name}`;render();await saveMember(m.id)}}
-    try{await fetch(biApi,{method:'DELETE',headers:ciHdr,body:JSON.stringify({message:'imported',sha:BI.sha})})}catch(e){}
+    if(BI.local){try{localStorage.removeItem('ptlog_bandimport')}catch(e){}}else{try{await fetch(biApi,{method:'DELETE',headers:ciHdr,body:JSON.stringify({message:'imported',sha:BI.sha})})}catch(e){}}
     BI={done:`밴드 기록 가져오기 끝 · 회원 ${k}명 저장함`}}catch(e){BI.busy=false;BI.err='저장 실패: '+e.message+' (다시 누르면 이어서 됨)'}render()}
-function biCard(){const b=BI;let h=`<div class="rec" style="margin-top:28px"><h3>밴드 기록 가져오기</h3><div class="meta">네이버 밴드에 올린 운동 피드백을 수업 기록으로 넣음. 같은 날 기록이 있으면 빠진 운동만 추가됨</div>`;
+function biCard(){const b=BI;let h=`<div class="rec" style="margin-top:28px"><h3>밴드 기록 가져오기</h3><div class="meta">네이버 밴드에 올린 운동 종목을 수업 기록으로 넣음. 같은 날 기록이 있으면 빠진 운동만 추가됨</div>`;
   if(!b)h+=`<button class="btn pri" style="margin-top:10px;width:100%" data-act="biload">불러오기</button>`;
   else if(b.busy)h+=`<div class="empty">${esc(b.note||'불러오는 중…')}</div>`;
   else if(b.done)h+=`<div class="note" style="margin-top:8px">${esc(b.done)}</div>`;
