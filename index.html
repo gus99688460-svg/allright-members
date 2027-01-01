@@ -150,6 +150,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 .b4>div{background:rgba(127,127,127,.18);border-radius:12px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}
 .b4 b{font-size:26px;line-height:1.05}.b4 b span{font-size:13px;font-weight:600}.b4 small{font-size:12px;opacity:.8}
 .b4n{font-weight:600;opacity:.95!important;word-break:keep-all}
+.ciall th{font-size:13px;color:var(--mute);text-align:left;font-weight:600;padding:6px 4px;white-space:nowrap}.ciall td{padding:8px 4px;vertical-align:top}.ciall tr.late td{background:#fdecec}.lnk{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;text-decoration:underline;min-height:32px;text-align:left}
 .rday{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .rday summary{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:40px;list-style:none;flex-wrap:wrap}
 .rday summary::-webkit-details-marker{display:none}
@@ -200,7 +201,7 @@ const migI=it=>{if(CMAP[it.c])it.c=CMAP[it.c]};
 const EQS=['프리웨이트','머신','케이블','맨몸'];
 const guessEq=n=>/케이블|풀어파트|밴드/.test(n)?'케이블':/머신|레그\s*프레스|레그\s*컬|익스텐션|풀\s*다운|펙\s*덱|시티드|트레드밀|사이클|핵|스미스/.test(n)?'머신':/플랭크|푸시\s*업|풀\s*업|친\s*업|딥스|크런치|싯\s*업|버드|데드\s*버그|런지/.test(n)&&!/덤벨|바벨|케이블/.test(n)?'맨몸':'프리웨이트';
 const guessPart=n=>{const k=n.toLowerCase();for(const[r,p]of RULES)if(r.test(k))return p[0];return '기타'};
-const mig=x=>{x.inbody=x.inbody||[];x.splits=x.splits||{};x.lib=x.lib||JSON.parse(JSON.stringify(DEFLIB));if(!Array.isArray(x.lib))x.lib=Object.entries(x.lib).flatMap(([c,l])=>l.map(n=>({n,c:CMAP[c]||c,p:guessPart(n),e:guessEq(n)})));x.lib.forEach(l=>{if(CMAP[l.c])l.c=CMAP[l.c]});for(const s of x.sessions)s.items.forEach(migI);return x};
+const mig=x=>{x.inbody=x.inbody||[];x.splits=x.splits||{};x.must=x.must||{};x.lib=x.lib||JSON.parse(JSON.stringify(DEFLIB));if(!Array.isArray(x.lib))x.lib=Object.entries(x.lib).flatMap(([c,l])=>l.map(n=>({n,c:CMAP[c]||c,p:guessPart(n),e:guessEq(n)})));x.lib.forEach(l=>{if(CMAP[l.c])l.c=CMAP[l.c]});for(const s of x.sessions)s.items.forEach(migI);return x};
 const CN=Object.fromEntries(CATS);
 const PARTS=['가슴','어깨','등','팔','코어','뒷다리','앞다리'];
 const RULES=[[/레그\s*컬|라잉\s*컬|시티드\s*컬|노르딕/,['뒷다리']],[/레그\s*익스텐션/,['앞다리']],[/레그\s*레이즈|크런치|플랭크|싯\s*업|윗몸|행잉|롤아웃|데드\s*버그|버드\s*독|코어|러시안/,['코어']],[/루마니안|rdl|굿모닝|힙\s*쓰러스트|힙\s*브릿지|글루트|백\s*익스텐션|스티프/,['뒷다리']],[/데드리프트/,['뒷다리','등']],[/스쿼트|레그\s*프레스|런지|스텝\s*업|핵/,['앞다리']],[/컬|푸시\s*다운|익스텐션|킥\s*백|스컬|딥스/,['팔']],[/풀어파트|페이스\s*풀|리어\s*델트|레터럴|숄더|오버헤드|밀리터리|프론트\s*레이즈|업라이트/,['어깨']],[/벤치|체스트|플라이|푸시\s*업|펙\s*덱|인클라인|디클라인|크로스\s*오버/,['가슴']],[/로우|풀\s*다운|풀\s*업|친\s*업|풀\s*오버|암\s*풀/,['등']]];
@@ -241,11 +242,12 @@ function render(){
   let h=S.solo?'':`<div class="chips">${S.members.map(x=>`<button class="chip${x.id===ui.mid?' on':''}" data-act="mem" data-id="${esc(x.id)}">${esc(x.name)}${x.sample?' (샘플)':''}</button>`).join('')}<button class="chip" data-act="addm">+ 회원</button></div>`;
   if(ui.addM&&!S.solo)h+=`<form class="row" id="fm" style="margin-top:8px"><input id="mname" placeholder="회원 이름" autocomplete="off" style="flex:1 1 180px"><button class="btn pri">추가</button><button type="button" class="btn" data-act="addm">취소</button></form>`;
   if(!m){$('#app').innerHTML=h+`<div class="note" style="margin-top:12px">회원이 없음. 아래에 명단을 붙여넣어줘.</div>`+vList();$('#bar').innerHTML='';return}
-  h+=`<div class="tabs">${[['log',D.id?'수정':'수업'],['stats','현황'],['hist','기록'],['ib','인바디'],['list','리스트'],['me','회원 화면']].map(([k,v])=>`<button class="tab${ui.tab===k?' on':''}" data-act="tab" data-k="${k}">${v}</button>`).join('')}</div>`;
+  h+=`<div class="tabs">${[['log',D.id?'수정':'수업'],['stats','현황'],['hist','기록'],['ib','인바디'],['ci','체크인'],['list','리스트'],['me','회원 화면']].map(([k,v])=>`<button class="tab${ui.tab===k?' on':''}" data-act="tab" data-k="${k}">${v}</button>`).join('')}</div>`;
   if(m.sample)h+=`<div class="note">샘플 회원이라 화면 확인용 데이터임. 현황 탭 맨 아래 회원 삭제로 지울 수 있음.</div>`;
   if(msg&&ui.tab!=='log')h+=`<div class="note">${esc(msg)}</div>`;
-  h+=ui.tab==='log'?vLog(m):ui.tab==='stats'?vStats(m):ui.tab==='hist'?vHist(m):ui.tab==='ib'?vIb(m):ui.tab==='me'?vMember(m,true):vList();
+  h+=ui.tab==='log'?vLog(m):ui.tab==='stats'?vStats(m):ui.tab==='hist'?vHist(m):ui.tab==='ib'?vIb(m):ui.tab==='ci'?vCiAll():ui.tab==='me'?vMember(m,true):vList();
   $('#app').innerHTML=h+exModal(m);
+  if(ui.mustDirty&&!ui.libDirty){$('#bar').innerHTML=`<div class="row"><button class="btn pri" data-act="mustsave">필수 운동 저장 (안 누르면 체크 날아감)</button></div>`;return}
   if(ui.spDirty&&!ui.libDirty){$('#bar').innerHTML=`<div class="row"><button class="btn pri" data-act="splitsave">분할 저장 (안 누르면 설정 날아감)</button></div>`;return}
   if(ui.libDirty){$('#bar').innerHTML=`<div class="row"><button class="btn pri" data-act="savepool">운동 리스트 저장 (안 누르면 선택한 게 날아감)</button></div>`;return}
   $('#bar').innerHTML=ui.tab==='log'?`<div class="row"><button class="btn" data-act="reset">새로</button><button class="btn pri" data-act="save">${D.id?'수정 저장':'수업 저장'} · ${D.items.filter(i=>i.done).length}/${D.items.length}</button></div><div class="msg" style="max-width:860px;margin:4px auto 0">${esc(msg)}</div>`:'';
@@ -317,12 +319,13 @@ function questCard(used){
   ${rows.map(r=>{const q=Math.round(r.u.length/r.l.length*100);return `<details class="qrow"><summary><span class="qn">${esc(r.n)}${q===100?' <span class="badge b-pr" style="background:var(--fi)">클리어</span>':''}</span><span class="num qp">${q}%</span><span class="meta qc">${r.u.length}/${r.l.length}</span><span class="qbar" style="grid-column:1/-1"><i style="width:${q}%;background:${r.col}"></i></span></summary><div class="qlist">${[...r.l].sort((a,b)=>(b.s||0)-(a.s||0)).map(x=>`<span class="${used.has(key(x.n))?'ok':''}">${used.has(key(x.n))?'✓':'○'} ${esc(x.n)}${x.s?` <span class="st" style="font-size:11px">★${x.s}</span>`:''}</span>`).join('')}</div></details>`}).join('')}</div>`;
 }
 function vStats(m){
-  const ss=sess(m.id);if(!ss.length)return `<div class="empty">아직 저장된 수업이 없음.</div>`+delM(m);
+  const ss=sess(m.id);if(!ss.length){ciLoad(m);return `<div class="empty">아직 저장된 수업이 없음.</div>`+ciCard(m)+delM(m)}
   const names=new Map();for(const s of ss)for(const it of s.items)names.set(key(it.n),{n:it.n,c:it.c});
   const recent=ss.slice(-3),mon=today().slice(0,7);
   let prs=0;for(const s of ss)if(s.date.slice(0,7)===mon)for(const it of s.items){const p=prOf(m.id,it,s.date,s.id);if(p&&p.c!=='b-first')prs++}
   let h=recCard(m,today(),null,'다음 수업 부위')+`<div class="kpis" style="margin-top:12px"><div class="kpi"><div class="num">${ss.length}</div><small>전체 수업</small></div><div class="kpi"><div class="num">${ss.filter(s=>s.date.slice(0,7)===mon).length}</div><small>이번 달 수업</small></div><div class="kpi"><div class="num">${prs}</div><small>이번 달 PR</small></div></div>`;
   const used=new Set(ss.flatMap(s=>s.items.filter(i=>i.done).map(i=>key(i.n))));
+  h+=ciCard(m);ciLoad(m);
   h+=calCard(m)+partCard(m)+questCard(used);
   for(const[c,cn]of CATS){
     const list=[...names.values()].filter(x=>x.c===c);if(!list.length)continue;
@@ -394,6 +397,42 @@ function genRoutines(m,day){
   return [mk(0),mk(1)];
 }
 function lastTop(m,n){const h=hist(m.id,n).filter(z=>z.t);const l=h[h.length-1];return l?`${fmt(l.t.w)}kg × ${l.t.r}`:''}
+const UP=['가슴','어깨','등','팔'],LO=['앞다리','뒷다리'];
+const sideOf=x=>UP.includes(x.p)?'u':LO.includes(x.p)?'l':'c';
+const RR={m1:0,m2:1,wu:2};
+const prio=(a,b)=>((RR[a.c]??3)-(RR[b.c]??3))||((b.s||0)-(a.s||0));
+function mustPlan(m){
+  const names=S.must[m.id]||[];if(!names.length)return null;
+  const items=names.map(n=>{const L=S.lib.find(x=>key(x.n)===key(n));return {n,p:L?L.p:partOfName(n),c:L?L.c:null,s:L?L.s||0:0}});
+  const N=items.length,D=N<=6?1:Math.ceil(N/5),days=Array.from({length:D},()=>[]);
+  for(const sd of['l','u','c'])for(const x of items.filter(x=>sideOf(x)===sd).sort(prio)){let bi=0;days.forEach((d,i)=>{if(d.length<days[bi].length)bi=i});days[bi].push(x)}
+  if(D>1)for(const d of days){while(d.length<5){const cu=d.filter(x=>sideOf(x)==='u').length,cl=d.filter(x=>sideOf(x)==='l').length;const pool=items.filter(x=>!d.includes(x));const want=cu<=cl?['u','l','c']:['l','u','c'];let g=null;for(const sd of want){g=pool.filter(x=>sideOf(x)===sd).sort(prio)[0];if(g)break}if(!g)break;d.push(g)}}
+  return days.map(d=>{const k=d.length;let T=Math.min(20,Math.max(15,Math.round(k*3.5)));T=Math.max(3*k,Math.min(4*k,T));
+    const ex=d.map(x=>({...x,sets:3,sd:sideOf(x)}));let left=T-3*k;
+    const sum=sd=>ex.filter(x=>x.sd===sd).reduce((a,x)=>a+x.sets,0);
+    while(left>0){const order=sum('u')<=sum('l')?['u','l','c']:['l','u','c'];let g=null;for(const sd of order){g=ex.filter(x=>x.sd===sd&&x.sets<4).sort(prio)[0];if(g)break}if(!g)break;g.sets++;left--}
+    ex.sort((a,b)=>(a.sd==='c')-(b.sd==='c')||prio(a,b));
+    return {ex,t:ex.reduce((a,x)=>a+x.sets,0),u:sum('u'),l:sum('l'),c:sum('c')}});
+}
+function mustHtml(m){
+  const P=mustPlan(m);if(!P)return '';
+  const U=P.reduce((a,d)=>a+d.u,0),L=P.reduce((a,d)=>a+d.l,0);
+  let warn='';if(!L&&U)warn='하체 필수 운동이 없음';else if(!U&&L)warn='상체 필수 운동이 없음';else if(U&&L&&(U/L>1.6||L/U>1.6))warn=(U>L?'상체':'하체')+' 쪽이 많음. 반대쪽 운동을 더 체크하면 비율이 맞음';
+  return `<div class="sec">추천 루틴 <span class="meta">필수 운동 기준</span></div><div class="meta" style="margin-bottom:8px">한 종목 3~4세트 · 하루 15~20세트 · 상체 ${U} / 하체 ${L}세트${P.length>1?` · ${P.length}일 번갈아 하기`:''}</div>${warn&&ui.mid&&LOADED?`<div class="note" style="margin-bottom:8px">${warn}</div>`:''}`+
+  P.map((d,i)=>`<details class="rday"${i===0?' open':''}><summary><span class="num rdn">${i+1}</span><b>${P.length>1?(i+1)+'일차':'오늘 루틴'}</b><span class="meta">총 ${d.t}세트 · 상체 ${d.u} / 하체 ${d.l}${d.c?` / 코어 ${d.c}`:''}</span></summary>
+  ${d.t<15?`<div class="meta" style="margin:6px 0">필수 운동이 적어서 ${d.t}세트임. 운동을 더 체크하면 15세트 이상으로 맞춰짐</div>`:''}
+  ${d.ex.map(x=>`<div class="rti" style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)"><span class="plate" style="background:${PC[x.p]||PC['기타']}"></span><b>${esc(x.n)}</b><span class="num" style="margin-left:auto;font-weight:700">${x.sets}세트</span><span class="meta" style="flex-basis:100%">${esc(x.p)}${lastTop(m,x.n)?' · 지난 탑세트 '+lastTop(m,x.n):''}</span></div>`).join('')}</details>`).join('');
+}
+function mustEditor(){
+  const sel=new Set((S.must[ui.mid]||[]).map(key));const others=S.members.filter(x=>x.id!==ui.mid&&(S.must[x.id]||[]).length);
+  const groups=[...PARTS,'기타'].map(p=>[p,S.lib.filter(x=>(x.p||'기타')===p).sort((a,b)=>(sel.has(key(b.n))-sel.has(key(a.n)))||((b.s||0)-(a.s||0)))]).filter(g=>g[1].length);
+  const P=mustPlan({id:ui.mid});
+  return `<div class="rec"><h3>필수 운동 체크 (초보 추천 루틴용)</h3><div class="meta">꼭 해야 되는 운동만 체크하면 상하체 비율 맞춰서 한 종목 3~4세트, 하루 15~20세트로 루틴을 짜줌. 6개 넘으면 날짜를 나눠서 번갈아 하게 짜주고, 중요한 운동은 이틀 다 들어갈 수 있음</div>
+  <div class="meta" style="margin-top:8px"><b>${sel.size}개 체크</b>${P?` · ${P.map(d=>d.t+'세트').join(' / ')}`:''}</div>
+  ${others.length?`<select id="mustcopy" style="margin-top:8px"><option value="">다른 회원 필수 운동 가져오기</option>${others.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (${S.must[x.id].length}개)</option>`).join('')}</select>`:''}
+  ${groups.map(([p,l])=>{const n=l.filter(x=>sel.has(key(x.n))).length;return `<details style="margin-top:8px"${n?' open':''}><summary class="meta" style="cursor:pointer;min-height:36px;padding-top:6px"><span class="plate" style="background:${PC[p]||PC['기타']}"></span> <b>${esc(p)}</b> ${n?`· ${n}개 체크`:''}</summary><div class="pchips">${l.map(x=>`<button class="pchip${sel.has(key(x.n))?' on':''}" data-act="must" data-n="${esc(x.n)}">${x.s?`<span class="st" style="font-size:12px">★${x.s}</span> `:''}${esc(x.n)}</button>`).join('')}</div></details>`}).join('')}
+  <div class="row" style="margin-top:10px">${sel.size?`<button class="btn warn" data-act="mustclr">${confirmKey==='mc'?'한 번 더 누르면 전부 해제':'전부 해제'}</button>`:''}<button class="btn pri" data-act="mustsave" style="flex:1">필수 운동 저장</button></div></div>`;
+}
 function routineHtml(m){
   const sp=S.splits[ui.mid];if(!sp||!sp.days||!sp.days.length)return '';
   const sig=o=>['m1','m2','wu'].flatMap(r=>o[r].map(x=>key(x.n))).sort().join('|');
@@ -466,6 +505,62 @@ function warmAllCard(){return `<details class="rec"><summary style="cursor:point
 function warmLoadRow(){const btns=[['c','공통']];WARM.g.forEach((g,gi)=>g.r.forEach(([lab],ri)=>btns.push([gi+'.'+ri,g.k+' '+lab.split('.')[0]])));
   return `<details class="add" style="margin-top:12px"${D.items.length?'':' open'}><summary style="cursor:pointer;font-weight:700;min-height:32px">워밍업 불러오기</summary><div class="qa">${btns.map(([v,n])=>`<button type="button" data-act="wload" data-k="${v}">+ ${esc(n)}</button>`).join('')}</div></details>`}
 
+let MKEY='';const CI={rows:{},sha:{},busy:false};
+const CIT=(()=>{const x=atob('BgUYGhwFNwRMEyZcUC8vPSU3OSUdADUmFBoYEBsDH0RaOC1eVloAJ1wKIyB5Py48Lh1eEAYpDyRYAioGLyAvEC5WLCIaJhcaKjs2Syc2MjhnUU8nIi4PQhFXOwFD'),k='allright-gym';let o='';for(let i=0;i<x.length;i++)o+=String.fromCharCode(x.charCodeAt(i)^k.charCodeAt(i%k.length));return o})();
+const ciApi=id=>'https://api.github.com/repos/gus99688460-svg/allright-checkins/contents/ci/'+id+'.json';
+const ciHdr={Authorization:'Bearer '+CIT,Accept:'application/vnd.github+json'};
+const ciKey=id=>KEYS[id]||MKEY;
+async function ciRead(id){const r=await fetch(ciApi(id)+'?t='+Date.now(),{headers:ciHdr,cache:'no-store'});if(r.status===404){CI.sha[id]=null;return []}if(!r.ok)throw new Error('불러오기 실패 ('+r.status+')');const j=await r.json();CI.sha[id]=j.sha;const d=await dec(await aesKey(b64u.dec(ciKey(id))),JSON.parse(b64utf8(j.content)));return d.rows||[]}
+async function ciWrite(id,rows,msg){const o=await enc(await aesKey(b64u.dec(ciKey(id))),{rows});const body={message:msg,content:utf8b64(JSON.stringify(o))};if(CI.sha[id])body.sha=CI.sha[id];const r=await fetch(ciApi(id),{method:'PUT',headers:ciHdr,body:JSON.stringify(body)});if(r.status===409||r.status===422)return false;if(!r.ok)throw new Error('저장 실패 ('+r.status+')');CI.sha[id]=(await r.json()).content.sha;return true}
+async function ciCall(m,body){
+  if(!body)return ciRead(m.id);
+  for(let k=0;k<3;k++){let rows=await ciRead(m.id);
+    if(body.del)rows=rows.filter(x=>x.t!==body.del);else rows.push({t:Date.now(),d:body.d,w:body.w===''?null:body.w,ex:(body.ex||[]).join(', '),m:body.m||''});
+    if(await ciWrite(m.id,rows,body.del?'delete':'checkin'))return rows}
+  throw new Error('다른 저장이랑 겹쳤음. 다시 눌러줘')}
+function ciLoad(m){if(!m||CI.rows[m.id]!==undefined)return;CI.rows[m.id]=null;ciCall(m).then(x=>{CI.rows[m.id]=x}).catch(e=>{CI.rows[m.id]=[];CI.err='체크인 불러오기 실패: '+e.message}).finally(render)}
+function ciExOpts(m){const out=[],seen=new Set(),add=n=>{const k=key(n);if(!n||seen.has(k))return;seen.add(k);out.push(n)};
+  const P=mustPlan(m);if(P)P.forEach(d=>d.ex.forEach(x=>add(x.n)));
+  for(const s of sess(m.id).slice(-3).reverse())for(const it of s.items)if(it.c!=='wu')add(it.n);
+  (ui.ciAdd||[]).forEach(add);return out.slice(0,24)}
+function ciCard(m){
+  const rows=CI.rows[m.id];const sel=new Set((ui.ciEx||[]).map(key));
+  const L=(rows||[]).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t-b.t);const ws=L.filter(x=>x.w!=null&&x.w!=='');
+  const wk=rangeStart('w'),thisW=new Set(L.filter(x=>x.d>=wk).map(x=>x.d)).size,days=new Set(L.map(x=>x.d)).size;
+  const dw=ws.length>1?Math.round((ws[ws.length-1].w-ws[0].w)*10)/10:null;
+  const opts=ciExOpts(m);
+  return `<div class="rec" id="ci"><h3>${OWNER?'회원 체크인':'오늘 체크인'}</h3><div class="meta">${OWNER?'회원님이 직접 남긴 운동·체중 기록. 전체 회원 정리는 체크인 탭에서 볼 수 있음':'운동한 날이나 체중 잰 날 남겨주세요. 매일 해도 되고 일주일에 한 번만 해도 됨'}</div>
+  <div class="kpis" style="margin-top:10px"><div class="kpi"><div class="num">${rows===null?'…':thisW}</div><small>이번 주 체크인</small></div><div class="kpi"><div class="num">${rows===null?'…':days}</div><small>전체 체크인 날</small></div><div class="kpi"><div class="num">${ws.length?fmt(ws[ws.length-1].w):'-'}</div><small>최근 체중${dw!=null?` (${dw>0?'+':''}${dw})`:''}</small></div></div>
+  <form id="fci" style="margin-top:12px"><div class="row"><label class="meta" style="flex:1 1 130px">날짜<input id="ci-d" type="date" value="${esc(ui.ciD||today())}" max="${today()}"></label><label class="meta" style="flex:1 1 110px">체중 (kg)<input id="ci-w" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="${ws.length?fmt(ws[ws.length-1].w):'예: 68.5'}"></label></div>
+  <div class="meta" style="margin-top:10px">오늘 한 운동 (누르면 체크)</div><div class="pchips" style="margin-top:6px">${opts.map(n=>`<button type="button" class="pchip${sel.has(key(n))?' on':''}" data-act="ciex" data-n="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="meta">아래에 직접 적어주세요</span>'}</div>
+  <div class="row" style="margin-top:8px"><input id="ci-x" placeholder="다른 운동 직접 적기 (예: 러닝 30분)" style="flex:1 1 180px" autocomplete="off"><button type="button" class="btn" data-act="cixadd">추가</button></div>
+  <label class="meta" style="display:block;margin-top:8px">메모 (컨디션, 식단 등)<textarea id="ci-m" rows="2"></textarea></label>
+  <button class="btn pri" style="margin-top:10px;width:100%"${CI.busy?' disabled':''}>${CI.busy?'저장 중…':'체크인 저장'}</button></form>
+  ${CI.note?`<div class="note" style="margin-top:8px">${esc(CI.note)}</div>`:''}${CI.err?`<div class="note" style="margin-top:8px;color:var(--m1)">${esc(CI.err)}</div>`:''}
+  ${ws.length>1?`<div class="meta" style="margin-top:14px">체중 변화</div>`+lineSvg(ws.slice(-20).map(x=>({d:x.d,y:+x.w})),fmt):''}
+  ${L.length?`<div class="meta" style="margin-top:14px">최근 체크인</div><table class="mt">${L.slice().reverse().slice(0,OWNER?30:10).map(x=>`<tr><td class="num">${md(x.d)}</td><td>${x.w!=null&&x.w!==''?`<b class="num">${fmt(+x.w)}</b>kg`:''}</td><td>${esc(x.ex||'')}${x.m?`<div class="meta">${esc(x.m)}</div>`:''}</td><td><button class="x" data-act="cidel" data-t="${x.t}" aria-label="삭제">${ui.ciDel===String(x.t)?'삭제?':'×'}</button></td></tr>`).join('')}</table>`:rows===null?'<div class="empty">불러오는 중…</div>':''}
+</div>`;
+}
+let CIALL=null;
+async function ciLoadAll(force){if(CIALL==='loading')return;if(CIALL&&!force)return;CIALL='loading';render();
+  const ms=S.members.slice();for(let i=0;i<ms.length;i+=8){await Promise.all(ms.slice(i,i+8).map(async m=>{if(!force&&Array.isArray(CI.rows[m.id]))return;try{CI.rows[m.id]=await ciRead(m.id)}catch(e){CI.rows[m.id]=CI.rows[m.id]||[]}}))}
+  CIALL='done';render()}
+function ciSum(m){const L=(CI.rows[m.id]||[]).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t-b.t);const ws=L.filter(x=>x.w!=null&&x.w!=='');const last=L[L.length-1];
+  const wk=rangeStart('w'),m30=ymd(new Date(Date.now()-29*864e5));const gap=last?Math.round((dnum(today())-dnum(last.d))/864e5):null;
+  return {m,L,last,gap,w:new Set(L.filter(x=>x.d>=wk).map(x=>x.d)).size,d30:new Set(L.filter(x=>x.d>=m30).map(x=>x.d)).size,w0:ws[0],w1:ws[ws.length-1],exLast:[...L].reverse().find(x=>x.ex)}}
+function vCiAll(){if(CIALL!=='done'){ciLoadAll();return `<div class="empty">회원 체크인 불러오는 중…</div>`}
+  const rows=S.members.map(ciSum).sort((a,b)=>(a.gap==null)-(b.gap==null)||(a.gap??0)-(b.gap??0)||a.m.name.localeCompare(b.m.name));
+  const act=rows.filter(x=>x.gap!=null),wk=rows.filter(x=>x.w>0).length,late=act.filter(x=>x.gap>=7).length;
+  const dl=(a,b)=>{if(!a||!b||a===b)return '';const d=Math.round((b.w-a.w)*10)/10;return d?`<span class="dl2 ${d<0?'dn':'up'}">${d>0?'+':''}${d}</span>`:''};
+  return `<div class="kpis" style="margin-top:4px"><div class="kpi"><div class="num">${wk}</div><small>이번 주 체크인한 회원</small></div><div class="kpi"><div class="num">${act.length}/${rows.length}</div><small>한 번이라도 한 회원</small></div><div class="kpi"><div class="num" style="${late?'color:var(--m1)':''}">${late}</div><small>7일 넘게 안 한 회원</small></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn" data-act="cirefresh">새로고침</button><button class="btn" data-act="cicsv">엑셀로 저장</button></div>
+  <div style="overflow-x:auto;margin-top:10px"><table class="mt ciall"><tr><th>회원</th><th>마지막</th><th>이번 주</th><th>30일</th><th>체중</th><th>최근 운동</th></tr>${rows.map(x=>`<tr${x.gap!=null&&x.gap>=7?' class="late"':''}><td><button class="lnk" data-act="cimem" data-id="${esc(x.m.id)}">${esc(x.m.name)}</button></td><td class="num">${x.last?`${md(x.last.d)}<div class="meta">${x.gap===0?'오늘':x.gap+'일 전'}</div>`:'<span class="meta">없음</span>'}</td><td class="num">${x.w||''}</td><td class="num">${x.d30||''}</td><td class="num">${x.w1?`<b>${fmt(+x.w1.w)}</b> ${dl(x.w0,x.w1)}`:''}</td><td>${x.exLast?`<span class="meta">${md(x.exLast.d)}</span> ${esc(x.exLast.ex)}`:''}</td></tr>`).join('')}</table></div>
+  <div class="meta" style="margin-top:8px">이름 누르면 그 회원 체크인 전체가 나옴. 빨간 줄은 7일 넘게 체크인 안 한 회원</div>`}
+function ciCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const out=[['회원','날짜','체중','한 운동','메모','기록시각'].map(q).join(',')];
+  for(const m of S.members)for(const x of (CI.rows[m.id]||[]).slice().sort((a,b)=>a.d<b.d?-1:1))out.push([m.name,x.d,x.w??'',x.ex||'',x.m||'',new Date(x.t).toLocaleString('ko-KR')].map(q).join(','));
+  const sum=['','회원별 요약'].concat([['회원','마지막 체크인','이번 주','최근 30일','첫 체중','최근 체중','변화'].map(q).join(',')]).concat(S.members.map(ciSum).map(x=>[x.m.name,x.last?x.last.d:'',x.w,x.d30,x.w0?x.w0.w:'',x.w1?x.w1.w:'',x.w0&&x.w1?Math.round((x.w1.w-x.w0.w)*10)/10:''].map(q).join(',')));
+  const blob=new Blob(['\ufeff'+out.concat(sum).join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='올라잇짐 회원 체크인 '+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function keepCi(){const w=$('#ci-w')?.value,x=$('#ci-m')?.value;render();if($('#ci-w'))$('#ci-w').value=w||'';if($('#ci-m'))$('#ci-m').value=x||''}
 function vMember(m,preview){
   if(!m)return '<div class="empty">아직 기록이 없음</div>';
   const ss=sess(m.id),last=ss[ss.length-1],map=new Map();
@@ -473,10 +568,12 @@ function vMember(m,preview){
   const LS=new Map(S.lib.map(x=>[key(x.n),x.s||0]));const exAll=[...map.values()];const ex=exAll.filter(x=>(LS.get(key(x.n))||0)>=4).sort((a,b)=>a.h[a.h.length-1].d<b.h[b.h.length-1].d?1:a.h[a.h.length-1].d>b.h[b.h.length-1].d?-1:b.h.length-a.h.length);
   let prs=0;for(const x of exAll){let mx=null;for(const z of x.h){if(mx&&(z.w>mx.w||(z.w===mx.w&&z.r>mx.r)))prs++;if(!mx||z.w>mx.w||(z.w===mx.w&&z.r>mx.r))mx=z}}
   const dlt=(a,b)=>{if(!b)return '<span class="dl2 eq">첫 기록</span>';const dw=Math.round((a.w-b.w)*10)/10,dr=a.r-b.r;if(dw>0)return `<span class="dl2 up">▲ ${fmt(dw)}kg</span>`;if(dw<0)return `<span class="dl2 dn">▼ ${fmt(-dw)}kg</span>`;if(dr>0)return `<span class="dl2 up">▲ ${dr}회</span>`;if(dr<0)return `<span class="dl2 dn">▼ ${-dr}회</span>`;return '<span class="dl2 eq">유지</span>'};
-  let h=preview?`<div class="rec"><h3>${esc(m.name)} 회원님 링크</h3><div class="meta" style="word-break:break-all">${esc(linkOf(m.id))}</div><button class="btn pri" style="margin-top:8px" data-act="copy" data-t="${esc(linkOf(m.id))}">링크 복사</button><div class="meta" style="margin-top:6px">저장하고 1분쯤 지나야 회원 화면에 반영됨</div></div>`+splitEditor()+`<div class="note" style="margin-top:12px">아래부터 회원님이 링크로 열었을 때 보이는 화면임</div>`:'';
+  let h=preview?`<div class="rec"><h3>${esc(m.name)} 회원님 링크</h3><div class="meta" style="word-break:break-all">${esc(linkOf(m.id))}</div><button class="btn pri" style="margin-top:8px" data-act="copy" data-t="${esc(linkOf(m.id))}">링크 복사</button><div class="meta" style="margin-top:6px">저장하고 1분쯤 지나야 회원 화면에 반영됨</div></div>`+mustEditor()+splitEditor()+`<div class="note" style="margin-top:12px">아래부터 회원님이 링크로 열었을 때 보이는 화면임</div>`:'';
   h+=`<div class="mhead"><div class="meta">${esc(m.name)} 회원님</div><div class="mstats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b class="num">${ss.length}</b><small>수업 횟수</small></div><div><b class="num">${exAll.length}</b><small>기록한 운동</small></div></div>
   <div class="meta" style="margin-top:8px">주요 운동 최고 기록</div><div class="b4">${BIG4.map(([lab,ok])=>{let b=null,bn='';for(const x of exAll)if(ok(x.n.trim()))for(const z of x.h)if(!b||z.w>b.w||(z.w===b.w&&z.r>b.r)){b=z;bn=x.n}return `<div><small>${lab}</small>${b?`<b class="num">${fmt(b.w)}<span>kg</span></b><small>× ${b.r}회 · ${md(b.d)}</small><small class="b4n">${esc(bn)}</small>`:'<b class="num" style="opacity:.4">-</b><small>기록 없음</small>'}</div>`}).join('')}</div>${last?`<div class="meta">마지막 수업 ${esc(last.date)}</div>`:''}</div>`;
   if(last&&last.next&&((last.next.parts||[]).length||last.next.memo))h+=`<div class="plan"><div class="meta">다음 수업에 할 것</div><b>${esc((last.next.parts||[]).join(' · '))}</b>${last.next.memo?`<div>${esc(last.next.memo)}</div>`:''}</div>`;
+  if(!preview){h+=ciCard(m);ciLoad(m)}
+  h+=mustHtml(m);
   h+=routineHtml(m);
   h+=warmAllCard();
   if(ss.length)h+=calCard(m)+partCard(m);
@@ -522,7 +619,7 @@ async function ghPut(p,text,m){const body={message:m,content:utf8b64(text)};if(G
 const newKey=()=>b64u.enc(crypto.getRandomValues(new Uint8Array(32)));
 const linkOf=id=>location.origin+location.pathname+'#'+id+'.'+KEYS[id];
 async function saveIndex(){const o=await enc(MK,{members:S.members.map(m=>({id:m.id,name:m.name,key:KEYS[m.id]}))});o.salt=b64u.enc(SALT);await ghPut('data/index.json',JSON.stringify(o),'index')}
-async function saveMember(id){const m=S.members.find(x=>x.id===id);if(!m)return;if(!KEYS[id])KEYS[id]=newKey();const o=await enc(await aesKey(b64u.dec(KEYS[id])),{name:m.name,sessions:S.sessions.filter(s=>s.mid===id),inbody:S.inbody.filter(x=>x.mid===id),split:S.splits[id]||null});await ghPut('data/m-'+id+'.json',JSON.stringify(o),'record')}
+async function saveMember(id){const m=S.members.find(x=>x.id===id);if(!m)return;if(!KEYS[id])KEYS[id]=newKey();const o=await enc(await aesKey(b64u.dec(KEYS[id])),{name:m.name,sessions:S.sessions.filter(s=>s.mid===id),inbody:S.inbody.filter(x=>x.mid===id),split:S.splits[id]||null,must:S.must[id]||[]});await ghPut('data/m-'+id+'.json',JSON.stringify(o),'record')}
 let saving=false;
 async function commit(note){
   saveUi();if(!LOADED){msg='아직 연결이 안 됨';render();return}
@@ -558,24 +655,24 @@ async function bootTrainer(){
     else{const o=JSON.parse(t);SALT=b64u.dec(o.salt);MK=await passKey(c.pass,SALT);let idx;try{idx=await dec(MK,o)}catch(e){TC=null;ls.set('gh',{tok:c.tok});throw new Error('비밀번호가 맞지 않음')}
       S.members=idx.members.map(x=>({id:x.id,name:x.name}));idx.members.forEach(x=>KEYS[x.id]=x.key);
       const lt=await ghGet('data/lib.json');if(lt)S.lib=JSON.parse(lt);
-      S.sessions=[];S.inbody=[];S.splits={};
-      for(let i=0;i<S.members.length;i+=8){$('#app').innerHTML=`<div class="empty">회원 기록 불러오는 중 ${Math.min(i+8,S.members.length)}/${S.members.length}</div>`;await Promise.all(S.members.slice(i,i+8).map(async m=>{const x=await ghGet('data/m-'+m.id+'.json');if(!x)return;const d=await dec(await aesKey(b64u.dec(KEYS[m.id])),JSON.parse(x));S.sessions.push(...(d.sessions||[]));S.inbody.push(...(d.inbody||[]));if(d.split)S.splits[m.id]=d.split}))}
+      S.sessions=[];S.inbody=[];S.splits={};S.must={};
+      for(let i=0;i<S.members.length;i+=8){$('#app').innerHTML=`<div class="empty">회원 기록 불러오는 중 ${Math.min(i+8,S.members.length)}/${S.members.length}</div>`;await Promise.all(S.members.slice(i,i+8).map(async m=>{const x=await ghGet('data/m-'+m.id+'.json');if(!x)return;const d=await dec(await aesKey(b64u.dec(KEYS[m.id])),JSON.parse(x));S.sessions.push(...(d.sessions||[]));S.inbody.push(...(d.inbody||[]));if(d.split)S.splits[m.id]=d.split;if(d.must&&d.must.length)S.must[m.id]=d.must}))}
     }
     mig(S);LOADED=true;TC={tok:c.tok,pass:c.pass};try{history.replaceState(null,'',tLink())}catch(e){}if(!S.members.some(m=>m.id===ui.mid))ui.mid=S.members[0]?.id||null;D=ls.get('draft');if(!D||D.mid!==ui.mid)D=newDraft();D.items.forEach(migI);D.parts=D.parts||[];D.pt=!!D.pt;D.next=D.next||{parts:[],memo:''};msg='';render();
   }catch(e){renderSetup(e.message)}
 }
 async function bootMember(id,k){
-  OWNER=false;$('#app').innerHTML='<div class="empty">불러오는 중…</div>';
+  OWNER=false;MKEY=k;$('#app').innerHTML='<div class="empty">불러오는 중…</div>';
   try{const[t,l]=await Promise.all([fetch('data/m-'+id+'.json?t='+Date.now(),{cache:'no-store'}),fetch('data/lib.json?t='+Date.now(),{cache:'no-store'})]);if(!t.ok)throw 0;
     const d=await dec(await aesKey(b64u.dec(k)),await t.json());
-    S={members:[{id,name:d.name}],sessions:d.sessions||[],inbody:d.inbody||[],splits:{[id]:d.split||null},lib:l.ok?await l.json():S.lib};mig(S);ui.mid=id;document.title=d.name+' 운동 기록';render()}
+    S={members:[{id,name:d.name}],sessions:d.sessions||[],inbody:d.inbody||[],splits:{[id]:d.split||null},must:{[id]:d.must||[]},lib:l.ok?await l.json():S.lib};mig(S);ui.mid=id;document.title=d.name+' 운동 기록';render()}
   catch(e){$('#app').innerHTML='<div class="empty">기록을 불러오지 못했음. 받은 링크 그대로 열었는지 확인해줘</div>'}
 }
 
 const A=$('#app'),B=$('#bar');
 function onClick(e){
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
-  if(a!=='delm'&&a!=='dels2'&&a!=='delib'&&a!=='libdel'&&a!=='logout')confirmKey='';if(b.closest('summary'))e.preventDefault();
+  if(a!=='delm'&&a!=='dels2'&&a!=='delib'&&a!=='libdel'&&a!=='logout'&&a!=='mustclr')confirmKey='';if(b.closest('summary'))e.preventDefault();
   if(a==='mem'){ui.mid=b.dataset.id;D=ls.get('draft');if(!D||D.mid!==ui.mid)D=newDraft();msg='';saveUi()}
   else if(a==='addm'){ui.addM=!ui.addM;render();ui.addM&&$('#mname')?.focus();return}
   else if(a==='tab'){ui.tab=b.dataset.k;msg='';saveUi()}
@@ -600,6 +697,15 @@ function onClick(e){
   else if(a==='dayt'){const d=S.splits[ui.mid].days[+b.dataset.k],t=b.dataset.p;d.p=d.p.includes(t)?d.p.filter(x=>x!==t):TOKS.filter(x=>x===t||d.p.includes(x));S.splits[ui.mid].k='custom';S.splits[ui.mid].name='직접 설정';ui.spDirty=true}
   else if(a==='dayx'){S.splits[ui.mid].days.splice(+b.dataset.k,1);S.splits[ui.mid].k='custom';S.splits[ui.mid].name='직접 설정';ui.spDirty=true}
   else if(a==='dayadd'){S.splits[ui.mid].days.push({n:(S.splits[ui.mid].days.length+1)+'일차',p:[]});S.splits[ui.mid].k='custom';S.splits[ui.mid].name='직접 설정';ui.spDirty=true}
+  else if(a==='ciex'){const n=b.dataset.n,l=ui.ciEx||[];ui.ciEx=l.some(x=>key(x)===key(n))?l.filter(x=>key(x)!==key(n)):[...l,n];ui.ciD=$('#ci-d')?.value;keepCi();return}
+  else if(a==='cixadd'){const n=($('#ci-x')?.value||'').trim();if(!n)return;ui.ciAdd=[...(ui.ciAdd||[]),n];ui.ciEx=[...(ui.ciEx||[]),n];ui.ciD=$('#ci-d')?.value;keepCi();return}
+  else if(a==='cidel'){const t=b.dataset.t,m=mem()||S.members[0];if(ui.ciDel!==t){ui.ciDel=t;render();return}ui.ciDel=null;CI.busy=true;render();ciCall(m,{del:+t}).then(x=>{CI.rows[m.id]=x;CI.note='삭제함';CI.err=''}).catch(er=>{CI.err='삭제 실패: '+er.message}).finally(()=>{CI.busy=false;render()});return}
+  else if(a==='cirefresh'){CIALL=null;ciLoadAll(true);return}
+  else if(a==='cicsv'){ciCsv();return}
+  else if(a==='cimem'){ui.mid=b.dataset.id;ui.tab='stats';msg='';D=ls.get('draft');if(!D||D.mid!==ui.mid)D=newDraft();window.scrollTo(0,0)}
+  else if(a==='must'){const n=b.dataset.n,l=S.must[ui.mid]||[];S.must[ui.mid]=l.some(x=>key(x)===key(n))?l.filter(x=>key(x)!==key(n)):[...l,n];ui.mustDirty=true}
+  else if(a==='mustclr'){if(confirmKey!=='mc'){confirmKey='mc';render();return}S.must[ui.mid]=[];ui.mustDirty=true}
+  else if(a==='mustsave'){ui.mustDirty=false;commit('필수 운동 저장함');return}
   else if(a==='splitsave'){ui.spDirty=false;commit('분할 저장함');return}
   else if(a==='role'){const x=S.lib[+b.dataset.k],c=b.dataset.c;x.c=x.c===c?null:c;ui.libDirty=true}
   else if(a==='pf'){ui.pf=b.dataset.p}
@@ -639,10 +745,14 @@ A.addEventListener('input',e=>{
     $('#bd'+i).innerHTML=badgeOf(mem(),it);const pr=$('#prow');if(pr&&!D.pt)pr.innerHTML=partRow();const sb=B.querySelector('.pri');if(sb)sb.textContent=(D.id?'수정 저장':'수업 저장')+' · '+D.items.filter(x=>x.done).length+'/'+D.items.length}
   saveDraft();
 });
-A.addEventListener('change',e=>{const t=e.target;if(t.id==='spk'){const k=t.value;S.splits[ui.mid]=k===''?null:k==='custom'?{k,name:'직접 설정',days:(S.splits[ui.mid]&&S.splits[ui.mid].days)||[{n:'1일차',p:[]}]}:{k,name:SPLITS[k][0],days:SPLITS[k][1].map(([n,p])=>({n,p:[...p]}))};ui.spDirty=true;render();return}if(t.dataset.f==='dayn'){S.splits[ui.mid].days[+t.dataset.k].n=t.value;S.splits[ui.mid].k='custom';ui.spDirty=true;return}if(t.dataset.f==='lp'||t.dataset.f==='le'){S.lib[+t.dataset.k][t.dataset.f==='lp'?'p':'e']=t.value;ui.libDirty=true;render();return}if(t.id==='acat'){ui.acat=t.value;$('#exl').innerHTML=exOpts(mem(),t.value);$('#qa').innerHTML=qaChips(t.value);return}if(t.dataset.f==='cat'){D.items[+t.dataset.i].c=t.value;saveDraft();render()}if(t.id==='ddate')render()});
+A.addEventListener('change',e=>{const t=e.target;if(t.id==='mustcopy'&&t.value){S.must[ui.mid]=[...(S.must[t.value]||[])];ui.mustDirty=true;render();return}if(t.id==='spk'){const k=t.value;S.splits[ui.mid]=k===''?null:k==='custom'?{k,name:'직접 설정',days:(S.splits[ui.mid]&&S.splits[ui.mid].days)||[{n:'1일차',p:[]}]}:{k,name:SPLITS[k][0],days:SPLITS[k][1].map(([n,p])=>({n,p:[...p]}))};ui.spDirty=true;render();return}if(t.dataset.f==='dayn'){S.splits[ui.mid].days[+t.dataset.k].n=t.value;S.splits[ui.mid].k='custom';ui.spDirty=true;return}if(t.dataset.f==='lp'||t.dataset.f==='le'){S.lib[+t.dataset.k][t.dataset.f==='lp'?'p':'e']=t.value;ui.libDirty=true;render();return}if(t.id==='acat'){ui.acat=t.value;$('#exl').innerHTML=exOpts(mem(),t.value);$('#qa').innerHTML=qaChips(t.value);return}if(t.dataset.f==='cat'){D.items[+t.dataset.i].c=t.value;saveDraft();render()}if(t.id==='ddate')render()});
 A.addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id==='fsetup'){const tok=$('#stok').value.trim(),pass=$('#spass').value;if(!tok||!pass)return;ls.set('gh',{tok,pass});TC={tok,pass};bootTrainer();return}
   if(e.target.id==='fl'){const n=$('#ln').value.trim();if(!n)return;if(S.lib.some(x=>key(x.n)===key(n))){msg='이미 리스트에 있음';render();return}S.lib.push({n,c:null,s:3,p:$('#lp').value,e:$('#le').value});ui.libDirty=true;ui.lq='';ui.pf='all';render();return}
+  if(e.target.id==='fci'){const m=mem()||S.members[0];const d=$('#ci-d').value||today(),wv=$('#ci-w').value,memo=$('#ci-m').value.trim(),ex=ui.ciEx||[];
+    if(!wv&&!ex.length&&!memo){CI.err='체중이나 운동 중에 하나는 넣어줘';render();return}
+    const w=wv===''?'':+wv;CI.busy=true;CI.err='';CI.note='';render();
+    ciCall(m,{d,w,ex,m:memo}).then(x=>{CI.rows[m.id]=x;ui.ciEx=[];ui.ciD=null;CI.note=md(d)+' 체크인 저장함'}).catch(er=>{CI.err='저장 실패: '+er.message;setTimeout(()=>{if($('#ci-w'))$('#ci-w').value=wv;if($('#ci-m'))$('#ci-m').value=memo},0)}).finally(()=>{CI.busy=false;render()});return}
   if(e.target.id==='fib'){const r={id:uid(),mid:ui.mid,date:$('#ib-date').value||today(),memo:$('#ib-memo').value.trim()};let any=false;for(const[k]of IBF){const v=$('#ib-'+k).value;r[k]=v===''?null:+v;if(v!=='')any=true}if(!any){msg='숫자를 하나 이상 넣어줘';render();return}S.inbody.push(r);ui.tab='ib';commit('인바디 저장함. 다음 측정 '+addMonth(r.date));return}
   if(e.target.id==='fm'){const n=$('#mname').value.trim();if(!n)return;const id=uid();S.members.push({id,name:n});(ui.newIds=ui.newIds||[]).push(id);ui.mid=id;ui.addM=false;D=newDraft();saveDraft();ui.tab='log';commit(n+' 회원 추가함');return}
   if(e.target.id==='fa'){const n=$('#aname').value.trim();if(!n)return;addEx(n,$('#acat').value);saveDraft();render();$('#aname')?.focus()}
